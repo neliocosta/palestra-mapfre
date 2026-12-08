@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Enquete ao vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;600;700&display=swap">
+<style>
+  :root { --blue-950:#111c33; --blue-900:#182849; --blue-700:#284577; --cyan-400:#63c2de; --cyan-100:#e2f6fb; --ink-500:#5c6470; --danger:#b3261e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { min-height: 100vh; min-height: 100dvh; font-family: Poppins, system-ui, sans-serif; color: var(--blue-950);
+    background: linear-gradient(160deg, #e2f6fb 0%, #ffffff 45%, #d9eef6 100%); display: flex; justify-content: center; }
+  main { width: 100%; max-width: 560px; padding: 32px 24px 40px; display: flex; flex-direction: column; gap: 20px; }
+  .rotulo { font-family: 'Bebas Neue', Poppins, sans-serif; font-size: 22px; letter-spacing: 0.04em; color: var(--blue-700); margin: 0; }
+  h1 { font-family: 'Bebas Neue', Poppins, sans-serif; font-weight: 400; font-size: clamp(44px, 13vw, 68px); line-height: 0.95; margin: 0; }
+  label { font-size: 16px; color: var(--ink-500); }
+  textarea { width: 100%; min-height: 112px; resize: none; padding: 16px; font: inherit; font-size: 20px; line-height: 1.35; color: var(--blue-950);
+    background: #fff; border: 2px solid #b9cbd6; border-radius: 16px; }
+  textarea:focus { outline: 3px solid var(--cyan-400); outline-offset: 2px; border-color: var(--blue-700); }
+  .linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; color: var(--ink-500); }
+  button { font: inherit; font-weight: 700; font-size: 20px; min-height: 60px; padding: 0 28px; border: 0; border-radius: 999px; cursor: pointer;
+    color: #fff; background: var(--blue-900); width: 100%; }
+  button:disabled { opacity: 0.55; cursor: default; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--cyan-400); outline-offset: 3px; }
+  button.secundario { color: var(--blue-900); background: transparent; border: 2px solid var(--blue-900); }
+  .erro { color: var(--danger); font-weight: 600; margin: 0; min-height: 1.4em; }
+  .ok { font-size: 20px; line-height: 1.4; margin: 0; }
+  .escolha { display: flex; flex-direction: column; gap: 12px; }
+  .outra { font-size: 15px; color: var(--ink-500); margin: 8px 0 0; }
+  a { color: var(--blue-700); font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <p class="rotulo">enquete ao vivo</p>
+
+  <section id="tela-escolha" class="escolha" hidden>
+    <h1>Qual pergunta você quer responder?</h1>
+    <div id="opcoes" class="escolha"></div>
+  </section>
+
+  <form id="tela-form" hidden novalidate>
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <h1 id="pergunta"></h1>
+      <label for="texto">Responda em poucas palavras. A resposta é anônima e aparece no telão.</label>
+      <textarea id="texto" name="texto" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" required></textarea>
+      <div class="linha"><span id="contagem">0/80</span></div>
+      <p id="erro" class="erro" role="alert"></p>
+      <button id="enviar" type="submit">Enviar</button>
+    </div>
+  </form>
+
+  <section id="tela-ok" hidden>
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <h1>Resposta enviada!</h1>
+      <p class="ok">Olhe para o telão: ela já deve estar aparecendo.</p>
+      <button id="de-novo" type="button" class="secundario">Enviar outra resposta</button>
+      <p id="outra" class="outra"></p>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="enquete.js"></script>
+<script>
+(function () {
+  'use strict';
+  var E = window.Enquete;
+  var $ = function (id) { return document.getElementById(id); };
+  var p = new URLSearchParams(location.search).get('p');
+  var telas = ['tela-escolha', 'tela-form', 'tela-ok'];
+  function mostrar(id) { telas.forEach(function (t) { $(t).hidden = t !== id; }); }
+
+  if (!E.PERGUNTAS[p]) {
+    Object.keys(E.PERGUNTAS).forEach(function (id) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'secundario';
+      b.textContent = E.PERGUNTAS[id];
+      b.addEventListener('click', function () { location.search = '?p=' + encodeURIComponent(id); });
+      $('opcoes').appendChild(b);
+    });
+    mostrar('tela-escolha');
+    return;
+  }
+
+  $('pergunta').textContent = E.PERGUNTAS[p];
+  document.title = E.PERGUNTAS[p];
+  var campo = $('texto'), botao = $('enviar'), erro = $('erro');
+
+  var outros = Object.keys(E.PERGUNTAS).filter(function (id) { return id !== p; });
+  if (outros.length) {
+    var a = document.createElement('a');
+    a.href = '?p=' + encodeURIComponent(outros[0]);
+    a.textContent = E.PERGUNTAS[outros[0]];
+    $('outra').appendChild(document.createTextNode('Outra pergunta: '));
+    $('outra').appendChild(a);
+  }
+
+  campo.addEventListener('input', function () {
+    $('contagem').textContent = campo.value.length + '/' + E.MAX;
+    erro.textContent = '';
+  });
+  campo.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); $('tela-form').requestSubmit(); }
+  });
+
+  $('tela-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (botao.disabled) return;
+    erro.textContent = '';
+    botao.disabled = true;
+    botao.textContent = 'Enviando…';
+    E.enviar(p, campo.value).then(function () {
+      campo.value = '';
+      $('contagem').textContent = '0/' + E.MAX;
+      mostrar('tela-ok');
+      $('de-novo').focus();
+    }, function (e) {
+      erro.textContent = (e && e.message) || 'Não foi possível enviar. Tente de novo.';
+    }).then(function () {
+      botao.disabled = false;
+      botao.textContent = 'Enviar';
+    });
+  });
+
+  $('de-novo').addEventListener('click', function () { mostrar('tela-form'); campo.focus(); });
+
+  mostrar('tela-form');
+  if (!E.configurada()) erro.textContent = 'A enquete ainda não foi configurada.';
+})();
+</script>
+</body>
+</html>
