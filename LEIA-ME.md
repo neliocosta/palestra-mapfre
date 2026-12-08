@@ -40,7 +40,7 @@ React, ícones, imagens e vídeo estão dentro da pasta.
 
 | Arquivo | O que é |
 |---|---|
-| `index.html` | O deck (66 slides) |
+| `index.html` | O deck (70 slides) |
 | `responder.html` | Página que a plateia abre pelo QR code |
 | `config.js` | Endereço do App da Web (Apps Script), nome da sessão |
 | `enquete.js`, `enquete-deck.js` | Código da enquete |
